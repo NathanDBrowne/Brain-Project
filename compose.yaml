@@ -1,0 +1,42 @@
+# Storage for the brain's memory services.
+#   docker compose up -d      start both (the demo finds them automatically)
+#   docker compose down       stop; add -v to wipe what the brain has learned
+name: brain
+
+services:
+  # Knowledge store: a vector database of consolidated concept sets.
+  qdrant:
+    image: qdrant/qdrant:v1.20.1
+    ports:
+      - "127.0.0.1:6333:6333" # REST
+      - "127.0.0.1:6334:6334" # gRPC
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Episodic memory: a fast append-only log (a Redis Stream), capped like a cache.
+  # The cap and expiry are set by the app; noeviction stops Redis dropping the whole log.
+  redis:
+    image: redis:8.10.3-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  qdrant-data:
+  redis-data:
