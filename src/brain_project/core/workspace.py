@@ -6,8 +6,9 @@ Everything else waits a few ticks, then fades. Being broadcast is this model's
 stand-in for being conscious.
 """
 
+from collections.abc import Iterable
 from dataclasses import replace
-from typing import Iterable, Protocol
+from typing import Protocol
 
 from .events import Event
 from .neuromod import Neuromodulators
@@ -21,7 +22,9 @@ class GlobalWorkspace:
     def __init__(self, mods: Neuromodulators, capacity: int = 4):
         self.mods = mods
         self.capacity = capacity
-        self.appraisers: list[Appraiser] = []  # the salience network: valuation, executive
+        self.appraisers: list[
+            Appraiser
+        ] = []  # the salience network: valuation, executive
         self.pending: list[Event] = []
         self._waited: dict[int, int] = {}
 
@@ -43,7 +46,9 @@ class GlobalWorkspace:
 
     def gate(self) -> list[Event]:
         """Pick what gets broadcast this tick. The rest wait or fade."""
-        scored = sorted(((self.score(e), e) for e in self.pending), key=lambda p: p[0], reverse=True)
+        scored = sorted(
+            ((self.score(e), e) for e in self.pending), key=lambda p: p[0], reverse=True
+        )
         chosen: list[Event] = []
         waiting: list[Event] = []
         for score, event in scored:

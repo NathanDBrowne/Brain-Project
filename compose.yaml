@@ -1,6 +1,8 @@
-# Storage for the brain's memory services.
-#   docker compose up -d      start both (the demo finds them automatically)
-#   docker compose down       stop; add -v to wipe what the brain has learned
+# Local infrastructure for the brain: memory stores and the small language model.
+#   docker compose up -d      start everything (the brain finds it automatically);
+#                             the first run also downloads the model (~2 GB)
+#   docker compose down       stop; add -v to wipe what the brain has learned and the model
+# Pick another model with BRAIN_LM_MODEL=... in the environment or a .env file.
 name: brain
 
 services:
@@ -37,6 +39,32 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # Language and Self-model: a small instruct model, served by Ollama on the CPU.
+  ollama:
+    image: ollama/ollama:0.40.16
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # One-off job: downloads the model into Ollama's volume, then exits.
+  ollama-pull:
+    image: ollama/ollama:0.40.16
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "${BRAIN_LM_MODEL:-qwen2.5:3b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
   qdrant-data:
   redis-data:
+  ollama-data:
